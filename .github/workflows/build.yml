@@ -145,7 +145,6 @@ jobs:
                       applySkin("swing", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 32.0f, 32.0f);
                   }
               }
-
               void updatePlayerFrame(int frame) {
                   PlayerObject::updatePlayerFrame(frame);
                   applyAllSkins();
