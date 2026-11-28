@@ -20,7 +20,7 @@ jobs:
           {
             "geode": "6.0.0",
             "gd": { "android": "2.2091", "win": "2.2091" },
-            "version": "v3.2.0",
+            "version": "v3.3.0",
             "id": "user.custom-skin-loader",
             "name": "Custom Skins",
             "developer": "User",
@@ -46,7 +46,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           set(CMAKE_CXX_STANDARD 20)
           set(CMAKE_CXX_STANDARD_REQUIRED ON)
-          project(CustomSkinLoader VERSION 3.2.0)
+          project(CustomSkinLoader VERSION 3.3.0)
           add_library(${PROJECT_NAME} SHARED src/main.cpp)
           if (NOT DEFINED ENV{GEODE_SDK})
               message(FATAL_ERROR "Unable to find Geode SDK!")
@@ -84,14 +84,7 @@ jobs:
               if (!resolveSkinPath(key, imgPath)) return false;
 
               auto pathStr = imgPath.string();
-              auto tex = CCTextureCache::sharedTextureCache()->textureForKey(pathStr.c_str());
-              if (!tex) {
-                  auto img = new CCImage();
-                  if (img->initWithImageFile(pathStr.c_str())) {
-                      tex = CCTextureCache::sharedTextureCache()->addUIImage(img, pathStr.c_str());
-                  }
-                  img->release();
-              }
+              auto tex = CCTextureCache::sharedTextureCache()->addImage(pathStr.c_str(), false);
               if (!tex) return false;
 
               mainSprite->setVisible(true);
