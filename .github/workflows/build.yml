@@ -20,7 +20,7 @@ jobs:
           {
             "geode": "6.0.0",
             "gd": { "android": "2.2091", "win": "2.2091" },
-            "version": "v3.4.0",
+            "version": "v3.5.0",
             "id": "user.custom-skin-loader",
             "name": "Custom Skins",
             "developer": "User",
@@ -46,7 +46,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           set(CMAKE_CXX_STANDARD 20)
           set(CMAKE_CXX_STANDARD_REQUIRED ON)
-          project(CustomSkinLoader VERSION 3.4.0)
+          project(CustomSkinLoader VERSION 3.5.0)
           add_library(${PROJECT_NAME} SHARED src/main.cpp)
           if (NOT DEFINED ENV{GEODE_SDK})
               message(FATAL_ERROR "Unable to find Geode SDK!")
@@ -168,12 +168,12 @@ jobs:
           class $modify(CustomSimplePlayer, SimplePlayer) {
               void updatePlayerFrame(int frame, IconType type) {
                   SimplePlayer::updatePlayerFrame(frame, type);
-                  if (type == IconType::Cube) applySkin("cube", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 30.0f, 30.0f);
-                  else if (type == IconType::Ship) applySkin("ship", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 48.0f, 28.0f);
-                  else if (type == IconType::Ball) applySkin("ball", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 32.0f, 32.0f);
-                  else if (type == IconType::Ufo) applySkin("ufo", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 40.0f, 34.0f);
-                  else if (type == IconType::Wave) applySkin("wave", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 30.0f, 26.0f);
-                  else if (type == IconType::Swing) applySkin("swing", m_firstLayer, m_secondLayer, m_detailLayer, m_outlineSprite, 32.0f, 32.0f);
+                  if (type == IconType::Cube) applySkin("cube", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 30.0f, 30.0f);
+                  else if (type == IconType::Ship) applySkin("ship", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 48.0f, 28.0f);
+                  else if (type == IconType::Ball) applySkin("ball", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 32.0f, 32.0f);
+                  else if (type == IconType::Ufo) applySkin("ufo", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 40.0f, 34.0f);
+                  else if (type == IconType::Wave) applySkin("wave", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 30.0f, 26.0f);
+                  else if (type == IconType::Swing) applySkin("swing", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 32.0f, 32.0f);
               }
           };
           EOF_CPP
