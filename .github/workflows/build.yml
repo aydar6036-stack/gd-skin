@@ -48,9 +48,7 @@ jobs:
                   PlayerObject::updatePlayerFrame(frame);
                   if (m_isShip || m_isBird || m_isBall || m_isDart || m_isRobot || m_isSpider || m_isSwing) return;
                   if (!m_iconSprite) return;
-                  auto pathStr = geode::utils::string::pathToString(
-                      Mod::get()->getConfigDir() / "custom_cube.png"
-                  );
+                  auto pathStr = (Mod::get()->getConfigDir() / "custom_cube.png").string();
                   if (!CCFileUtils::sharedFileUtils()->isFileExist(pathStr.c_str())) return;
                   auto tex = CCTextureCache::sharedTextureCache()->addImage(pathStr.c_str(), false);
                   if (!tex) return;
@@ -58,7 +56,7 @@ jobs:
                   auto size = tex->getContentSize();
                   m_iconSprite->setTextureRect(CCRectMake(0, 0, size.width, size.height));
                   if (m_iconSpriteSecondary) m_iconSpriteSecondary->setVisible(false);
-                  if (m_iconSpriteWhite) m_iconSpriteWhite->setVisible(false);
+                  if (m_iconSpriteWhitener) m_iconSpriteWhitener->setVisible(false);
                   if (m_iconGlow) m_iconGlow->setVisible(false);
               }
           };
