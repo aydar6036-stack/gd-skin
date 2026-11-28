@@ -20,7 +20,7 @@ jobs:
           {
             "geode": "6.0.0",
             "gd": { "android": "2.2091", "win": "2.2091" },
-            "version": "v3.5.0",
+            "version": "v3.6.0",
             "id": "user.custom-skin-loader",
             "name": "Custom Skins",
             "developer": "User",
@@ -46,7 +46,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           set(CMAKE_CXX_STANDARD 20)
           set(CMAKE_CXX_STANDARD_REQUIRED ON)
-          project(CustomSkinLoader VERSION 3.5.0)
+          project(CustomSkinLoader VERSION 3.6.0)
           add_library(${PROJECT_NAME} SHARED src/main.cpp)
           if (NOT DEFINED ENV{GEODE_SDK})
               message(FATAL_ERROR "Unable to find Geode SDK!")
@@ -70,8 +70,9 @@ jobs:
                       return true;
                   }
               }
+              std::filesystem::path configDir(Mod::get()->getConfigDir().string());
               for (auto const& ext : {".png", ".jpg", ".jpeg"}) {
-                  auto candidate = Mod::get()->getConfigDir() / (key + ext);
+                  auto candidate = configDir / (key + ext);
                   if (std::filesystem::exists(candidate, ec)) {
                       outPath = candidate;
                       return true;
