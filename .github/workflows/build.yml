@@ -17,12 +17,12 @@ jobs:
         run: |
           mkdir -p src
           cat > mod.json <<'EOF'
-          {"geode":"6.0.0","gd":{"android":"2.2091","win":"2.2091"},"version":"v4.2.0","id":"user.custom-skin-loader","name":"Custom Skins","developer":"User","description":"Custom skins","settings":{"cube":{"type":"file","name":"Cube","default":""},"ship":{"type":"file","name":"Ship","default":""},"ship-full":{"type":"bool","name":"Ship Full","default":true},"ufo":{"type":"file","name":"UFO","default":""},"ufo-full":{"type":"bool","name":"UFO Full","default":false},"ball":{"type":"file","name":"Ball","default":""},"wave":{"type":"file","name":"Wave","default":""},"robot":{"type":"file","name":"Robot","default":""},"spider":{"type":"file","name":"Spider","default":""},"swing":{"type":"file","name":"Swing","default":""}}}
+          {"geode":"6.0.0","gd":{"android":"2.2091","win":"2.2091"},"version":"v4.2.1","id":"user.custom-skin-loader","name":"Custom Skins","developer":"User","description":"Custom skins","settings":{"cube":{"type":"file","name":"Cube","default":""},"ship":{"type":"file","name":"Ship","default":""},"ship-full":{"type":"bool","name":"Ship Full","default":true},"ufo":{"type":"file","name":"UFO","default":""},"ufo-full":{"type":"bool","name":"UFO Full","default":false},"ball":{"type":"file","name":"Ball","default":""},"wave":{"type":"file","name":"Wave","default":""},"robot":{"type":"file","name":"Robot","default":""},"spider":{"type":"file","name":"Spider","default":""},"swing":{"type":"file","name":"Swing","default":""}}}
           EOF
           cat > CMakeLists.txt <<'EOF'
           cmake_minimum_required(VERSION 3.21)
           set(CMAKE_CXX_STANDARD 20)
-          project(CustomSkinLoader VERSION 4.2.0)
+          project(CustomSkinLoader VERSION 4.2.1)
           add_library(${PROJECT_NAME} SHARED src/main.cpp)
           add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
           setup_geode_mod(${PROJECT_NAME})
@@ -42,7 +42,7 @@ jobs:
                   auto cached = std::filesystem::path(Mod::get()->getSaveDir().string()) / (key + "_cached.png");
                   if (pathStr.rfind("content://", 0) == 0) {
                       if (auto res = file::readBinary(pathStr); res.isOk())
-                          (void)file::writeBinary(cached, res.unwrap());
+                          (void)file::writeBinary(cached.string(), res.unwrap());
                   }
                   if (std::filesystem::exists(cached, ec)) { outPath = cached; return true; }
               }
