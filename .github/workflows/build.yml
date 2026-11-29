@@ -16,49 +16,21 @@ jobs:
       - name: Create mod files
         run: |
           mkdir -p src
-          cat > mod.json <<'EOF_JSON'
-          {
-            "geode": "6.0.0",
-            "gd": { "android": "2.2091", "win": "2.2091" },
-            "version": "v3.9.0",
-            "id": "user.custom-skin-loader",
-            "name": "Custom Skins",
-            "developer": "User",
-            "description": "Custom skins loader",
-            "settings": {
-              "cube": { "type": "file", "name": "Cube", "default": "" },
-
-              "ship": { "type": "file", "name": "Ship", "default": "" },
-              "ship-full": { "type": "bool", "name": "Ship Full", "default": true },
-
-              "ufo": { "type": "file", "name": "UFO", "default": "" },
-              "ufo-full": { "type": "bool", "name": "UFO Full", "default": false },
-
-              "ball": { "type": "file", "name": "Ball", "default": "" },
-              "wave": { "type": "file", "name": "Wave", "default": "" },
-              "robot": { "type": "file", "name": "Robot", "default": "" },
-              "spider": { "type": "file", "name": "Spider", "default": "" },
-              "swing": { "type": "file", "name": "Swing", "default": "" }
-            }
-          }
-          EOF_JSON
-          cat > CMakeLists.txt <<'EOF_CMAKE'
+          cat > mod.json <<'EOF'
+          {"geode":"6.0.0","gd":{"android":"2.2091","win":"2.2091"},"version":"v4.2.0","id":"user.custom-skin-loader","name":"Custom Skins","developer":"User","description":"Custom skins","settings":{"cube":{"type":"file","name":"Cube","default":""},"ship":{"type":"file","name":"Ship","default":""},"ship-full":{"type":"bool","name":"Ship Full","default":true},"ufo":{"type":"file","name":"UFO","default":""},"ufo-full":{"type":"bool","name":"UFO Full","default":false},"ball":{"type":"file","name":"Ball","default":""},"wave":{"type":"file","name":"Wave","default":""},"robot":{"type":"file","name":"Robot","default":""},"spider":{"type":"file","name":"Spider","default":""},"swing":{"type":"file","name":"Swing","default":""}}}
+          EOF
+          cat > CMakeLists.txt <<'EOF'
           cmake_minimum_required(VERSION 3.21)
           set(CMAKE_CXX_STANDARD 20)
-          set(CMAKE_CXX_STANDARD_REQUIRED ON)
-          project(CustomSkinLoader VERSION 3.9.0)
+          project(CustomSkinLoader VERSION 4.2.0)
           add_library(${PROJECT_NAME} SHARED src/main.cpp)
-          if (NOT DEFINED ENV{GEODE_SDK})
-              message(FATAL_ERROR "Unable to find Geode SDK!")
-          endif()
           add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
           setup_geode_mod(${PROJECT_NAME})
-          EOF_CMAKE
-          cat > src/main.cpp <<'EOF_CPP'
+          EOF
+          cat > src/main.cpp <<'EOF'
           #include <Geode/Geode.hpp>
           #include <Geode/modify/PlayerObject.hpp>
           #include <Geode/modify/SimplePlayer.hpp>
-
           using namespace geode::prelude;
 
           bool resolveSkinPath(std::string const& key, std::filesystem::path& outPath) {
@@ -66,125 +38,86 @@ jobs:
               std::error_code ec;
               if (!pathStr.empty()) {
                   outPath = std::filesystem::path(pathStr);
-                  if (std::filesystem::exists(outPath, ec)) {
-                      return true;
+                  if (std::filesystem::exists(outPath, ec)) return true;
+                  auto cached = std::filesystem::path(Mod::get()->getSaveDir().string()) / (key + "_cached.png");
+                  if (pathStr.rfind("content://", 0) == 0) {
+                      if (auto res = file::readBinary(pathStr); res.isOk())
+                          (void)file::writeBinary(cached, res.unwrap());
                   }
+                  if (std::filesystem::exists(cached, ec)) { outPath = cached; return true; }
               }
-
-              std::filesystem::path publicDir("/storage/emulated/0/GDSkins");
-              std::filesystem::path configDir(Mod::get()->getConfigDir().string());
-
-              for (auto const& dir : {configDir, publicDir}) {
-                  for (auto const& ext : {".png", ".jpg", ".jpeg"}) {
-                      auto candidate = dir / (key + ext);
-                      if (std::filesystem::exists(candidate, ec)) {
-                          outPath = candidate;
-                          return true;
-                      }
-                  }
-              }
+              std::filesystem::path pub("/storage/emulated/0/GDSkins"), cfg(Mod::get()->getConfigDir().string());
+              for (auto const& dir : {cfg, pub})
+                  for (auto const& ext : {".png", ".jpg", ".jpeg"})
+                      if (auto c = dir / (key + ext); std::filesystem::exists(c, ec)) { outPath = c; return true; }
               return false;
           }
 
-          bool applySkin(std::string const& key, CCSprite* mainSprite, CCSprite* secSprite, CCSprite* whiteSprite, CCSprite* glowSprite, float hitW, float hitH) {
-              if (!mainSprite) return false;
-
-              std::filesystem::path imgPath;
-              if (!resolveSkinPath(key, imgPath)) return false;
-
-              auto pathStr = imgPath.string();
-              auto tex = CCTextureCache::sharedTextureCache()->addImage(pathStr.c_str(), false);
+          bool applySkin(std::string const& key, CCSprite* main, CCSprite* sec, CCSprite* wht, CCSprite* glw, float w, float h) {
+              std::filesystem::path p;
+              if (!main || !resolveSkinPath(key, p)) return false;
+              auto tex = CCTextureCache::sharedTextureCache()->addImage(p.string().c_str(), false);
               if (!tex) return false;
-
-              mainSprite->setVisible(true);
-              if (mainSprite->getTexture() != tex) {
-                  mainSprite->setTexture(tex);
-              }
-              auto size = tex->getContentSize();
-              mainSprite->setTextureRect(CCRectMake(0, 0, size.width, size.height), false, size);
-
-              // Жёстко подгоняем картинку строго под размер оригинального хитбокса
-              if (size.width > 0 && size.height > 0) {
-                  mainSprite->setScaleX(hitW / size.width);
-                  mainSprite->setScaleY(hitH / size.height);
-              }
-              mainSprite->setColor({255, 255, 255});
-              mainSprite->setOpacity(255);
-
-              if (secSprite) secSprite->setVisible(false);
-              if (whiteSprite) whiteSprite->setVisible(false);
-              if (glowSprite) glowSprite->setVisible(false);
+              main->setVisible(true);
+              if (main->getTexture() != tex) main->setTexture(tex);
+              auto s = tex->getContentSize();
+              main->setTextureRect(CCRectMake(0, 0, s.width, s.height), false, s);
+              if (s.width > 0 && s.height > 0) { main->setScaleX(w / s.width); main->setScaleY(h / s.height); }
+              main->setColor({255, 255, 255});
+              main->setOpacity(255);
+              if (sec) sec->setVisible(false);
+              if (wht) wht->setVisible(false);
+              if (glw) glw->setVisible(false);
               return true;
           }
 
+          $execute {
+              for (auto const& k : {"cube","ship","ufo","ball","wave","robot","spider","swing"}) {
+                  listenForSettingChanges<std::string>(k, [k](std::string v) {
+                      auto c = std::filesystem::path(Mod::get()->getSaveDir().string()) / (std::string(k) + "_cached.png");
+                      std::error_code ec; std::filesystem::remove(c, ec);
+                      CCTextureCache::sharedTextureCache()->removeTextureForKey(c.string().c_str());
+                  });
+              }
+          }
+
           class $modify(CustomPlayerObject, PlayerObject) {
+              void hidePilot() {
+                  if (m_iconSprite) m_iconSprite->setVisible(false);
+                  if (m_iconSpriteSecondary) m_iconSpriteSecondary->setVisible(false);
+                  if (m_iconSpriteWhitener) m_iconSpriteWhitener->setVisible(false);
+                  if (m_iconGlow) m_iconGlow->setVisible(false);
+              }
               void applyAllSkins() {
                   if (m_isShip) {
-                      bool hasShip = applySkin("ship", m_vehicleSprite, m_vehicleSpriteSecondary, m_vehicleSpriteWhitener, m_vehicleGlow, 46.0f, 26.0f);
-                      if (hasShip && Mod::get()->getSettingValue<bool>("ship-full")) {
-                          if (m_iconSprite) m_iconSprite->setVisible(false);
-                          if (m_iconSpriteSecondary) m_iconSpriteSecondary->setVisible(false);
-                          if (m_iconSpriteWhitener) m_iconSpriteWhitener->setVisible(false);
-                          if (m_iconGlow) m_iconGlow->setVisible(false);
-                      } else {
-                          applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 18.0f, 18.0f);
-                      }
+                      if (applySkin("ship", m_vehicleSprite, m_vehicleSpriteSecondary, m_vehicleSpriteWhitener, m_vehicleGlow, 54.f, 32.f) && Mod::get()->getSettingValue<bool>("ship-full")) hidePilot();
+                      else { applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 22.f, 22.f); if (m_iconSprite) { m_iconSprite->setVisible(true); m_iconSprite->setZOrder(10); } }
                   } else if (m_isBird) {
-                      bool hasUfo = applySkin("ufo", m_vehicleSprite, m_vehicleSpriteSecondary, m_vehicleSpriteWhitener, m_vehicleGlow, 38.0f, 32.0f);
-                      if (hasUfo && Mod::get()->getSettingValue<bool>("ufo-full")) {
-                          if (m_iconSprite) m_iconSprite->setVisible(false);
-                          if (m_iconSpriteSecondary) m_iconSpriteSecondary->setVisible(false);
-                          if (m_iconSpriteWhitener) m_iconSpriteWhitener->setVisible(false);
-                          if (m_iconGlow) m_iconGlow->setVisible(false);
-                      } else {
-                          applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 18.0f, 18.0f);
-                      }
-                  } else if (m_isBall) {
-                      applySkin("ball", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 30.0f, 30.0f);
-                  } else if (m_isDart) {
-                      applySkin("wave", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 26.0f, 22.0f);
-                  } else if (m_isRobot) {
-                      std::filesystem::path tmp;
-                      if (resolveSkinPath("robot", tmp) && m_robotSprite) {
-                          m_robotSprite->setVisible(false);
-                          applySkin("robot", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 32.0f, 32.0f);
-                      }
-                  } else if (m_isSpider) {
-                      std::filesystem::path tmp;
-                      if (resolveSkinPath("spider", tmp) && m_spiderSprite) {
-                          m_spiderSprite->setVisible(false);
-                          applySkin("spider", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 34.0f, 30.0f);
-                      }
-                  } else if (m_isSwing) {
-                      applySkin("swing", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 30.0f, 30.0f);
-                  } else {
-                      applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 30.0f, 30.0f);
-                  }
+                      if (applySkin("ufo", m_vehicleSprite, m_vehicleSpriteSecondary, m_vehicleSpriteWhitener, m_vehicleGlow, 56.f, 44.f) && Mod::get()->getSettingValue<bool>("ufo-full")) hidePilot();
+                      else { applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 24.f, 24.f); if (m_iconSprite) { m_iconSprite->setVisible(true); m_iconSprite->setZOrder(10); } }
+                  } else if (m_isBall) applySkin("ball", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 44.f, 44.f);
+                  else if (m_isDart) applySkin("wave", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 36.f, 28.f);
+                  else if (m_isRobot) { std::filesystem::path t; if (resolveSkinPath("robot", t) && m_robotSprite) { m_robotSprite->setVisible(false); applySkin("robot", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 42.f, 42.f); } }
+                  else if (m_isSpider) { std::filesystem::path t; if (resolveSkinPath("spider", t) && m_spiderSprite) { m_spiderSprite->setVisible(false); applySkin("spider", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 44.f, 38.f); } }
+                  else if (m_isSwing) applySkin("swing", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 42.f, 42.f);
+                  else applySkin("cube", m_iconSprite, m_iconSpriteSecondary, m_iconSpriteWhitener, m_iconGlow, 34.f, 34.f);
               }
-
-              void update(float dt) {
-                  PlayerObject::update(dt);
-                  applyAllSkins();
-              }
-
-              void updatePlayerFrame(int frame) {
-                  PlayerObject::updatePlayerFrame(frame);
-                  applyAllSkins();
-              }
+              void update(float dt) { PlayerObject::update(dt); applyAllSkins(); }
+              void updatePlayerFrame(int frame) { PlayerObject::updatePlayerFrame(frame); applyAllSkins(); }
           };
 
           class $modify(CustomSimplePlayer, SimplePlayer) {
               void updatePlayerFrame(int frame, IconType type) {
                   SimplePlayer::updatePlayerFrame(frame, type);
-                  if (type == IconType::Cube) applySkin("cube", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 30.0f, 30.0f);
-                  else if (type == IconType::Ship) applySkin("ship", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 46.0f, 26.0f);
-                  else if (type == IconType::Ball) applySkin("ball", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 30.0f, 30.0f);
-                  else if (type == IconType::Ufo) applySkin("ufo", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 38.0f, 32.0f);
-                  else if (type == IconType::Wave) applySkin("wave", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 26.0f, 22.0f);
-                  else if (type == IconType::Swing) applySkin("swing", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 30.0f, 30.0f);
+                  if (type == IconType::Cube) applySkin("cube", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 34.f, 34.f);
+                  else if (type == IconType::Ship) applySkin("ship", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 54.f, 32.f);
+                  else if (type == IconType::Ball) applySkin("ball", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 44.f, 44.f);
+                  else if (type == IconType::Ufo) applySkin("ufo", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 56.f, 44.f);
+                  else if (type == IconType::Wave) applySkin("wave", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 36.f, 28.f);
+                  else if (type == IconType::Swing) applySkin("swing", m_firstLayer, m_secondLayer, m_detailSprite, m_outlineSprite, 42.f, 42.f);
               }
           };
-          EOF_CPP
+          EOF
       - uses: geode-sdk/build-geode-mod@main
         with:
           combine: true
